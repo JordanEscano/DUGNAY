@@ -6,6 +6,7 @@ import { useAuth } from '../auth/AuthContext'
 import { glossary, roleLabel } from '../../lib/labels'
 import { homePath } from '../../lib/homePath'
 import { RequestCard, useRequests } from '../requests/Requests'
+import { PageHeader, card, page } from '../../components/ui'
 
 // The main jobs for each role, in plain words. The first one is highlighted.
 const actions = {
@@ -39,7 +40,7 @@ const guide = {
 const part = (d, options) => new Date(d).toLocaleString('en-PH', options)
 const dateOf = (a) => a.donate_at ?? a.needed_by
 const mapsUrl = (a) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${a.facility_name} ${a.place_address ?? ''}`)}`
-const panel = 'rounded-3xl border border-brand/15 bg-white p-5'
+const panel = card
 
 const active = ['pending_review', 'verified', 'receiving_responses']
 
@@ -84,14 +85,12 @@ export default function Home() {
   const upcoming = [...(appointments ?? [])].sort((a, b) => new Date(dateOf(a)) - new Date(dateOf(b)))
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 p-4 lg:p-8">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-4xl">Hi, {firstName}</h1>
-          <p className="text-muted">What would you like to do?</p>
-        </div>
-        <span className="rounded-full bg-brand-soft px-4 py-1.5 text-sm font-bold text-brand">Signed in as {roleLabel[profile.role]}</span>
-      </header>
+    <div className={page}>
+      <PageHeader
+        title={`Hi, ${firstName}`}
+        subtitle="What would you like to do?"
+        action={<span className="rounded-full bg-brand-soft px-4 py-2 text-sm font-bold text-brand">Signed in as {roleLabel[profile.role]}</span>}
+      />
 
       <div className="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
         <div className="space-y-6">

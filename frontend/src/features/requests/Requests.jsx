@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { Calendar, Check, ChevronLeft, ChevronRight, Info, Lock, Share2, MapPin, QrCode, ShieldCheck, Clock, Droplet, Plus, Search } from 'lucide-react'
+import { Calendar, Check, ChevronRight, Info, Lock, Share2, MapPin, QrCode, ShieldCheck, Clock, Droplet, Plus, Search } from 'lucide-react'
 import { api } from '../../lib/api'
 import { statusLabel as labels, statusTone as chipTone } from '../../lib/labels'
 import { useAuth } from '../auth/AuthContext'
+import { PageHeader, card, iconButton, page, primaryPill } from '../../components/ui'
 
 // Steps shown on the request status bar (plain words, see lib/labels.js)
 const steps = [['pending_review', 'Waiting for check'], ['verified', 'Open'], ['fulfilled', 'Done']]
@@ -43,7 +44,7 @@ const timeLeft = (d) => {
   if (hours < 0) return 'Past due'
   return hours <= 24 ? 'Due within 24 hours' : `${Math.ceil(hours / 24)} days left`
 }
-const panel = 'rounded-3xl border border-brand/15 bg-white p-5'
+const panel = card
 
 export default function Requests() {
   const { profile } = useAuth()
@@ -60,14 +61,12 @@ export default function Requests() {
   const shown = list?.filter((r) => filters[filter](r) && `${r.facility_name} ${r.blood_group}`.toLowerCase().includes(search.toLowerCase()))
 
   return (
-    <div className="space-y-4 p-4 lg:p-6">
-      <header className="flex flex-wrap items-center gap-3">
-        <div className="min-w-48 flex-1">
-          <h1 className="text-4xl">{donor ? 'Needs near me' : 'Requests'}</h1>
-          <p className="text-muted">{donor ? 'Find someone you can help.' : 'Post and follow blood requests.'}</p>
-        </div>
-        {canRequest(profile) && <Link to="/requests/new" className="flex items-center gap-2 rounded-full bg-brand px-5 py-3 font-bold text-white shadow-lg"><Plus size={18} />Request blood</Link>}
-      </header>
+    <div className={page}>
+      <PageHeader
+        title={donor ? 'Needs near me' : 'Requests'}
+        subtitle={donor ? 'Find someone you can help.' : 'Post and follow blood requests.'}
+        action={canRequest(profile) && <Link to="/requests/new" className={primaryPill}><Plus size={18} />Request blood</Link>}
+      />
       <div className="flex flex-wrap items-center gap-3">
         <label className="flex min-w-56 flex-1 items-center gap-2 rounded-full border border-stone-300 bg-white px-4 py-2.5">
           <Search size={18} className="text-muted" />
@@ -98,8 +97,6 @@ export default function Requests() {
     </div>
   )
 }
-
-const circle = 'grid size-12 cursor-pointer place-items-center rounded-full border border-brand/20 bg-white'
 
 export function RequestDetail() {
   const { id } = useParams()
@@ -140,12 +137,12 @@ export function RequestDetail() {
   ]
 
   return (
-    <div className="space-y-4 p-4 lg:p-6">
-      <header className="flex items-center gap-4">
-        <button aria-label="Back" onClick={() => navigate('/requests')} className={circle}><ChevronLeft /></button>
-        <h1 className="flex-1 text-3xl">Blood request</h1>
-        {isOpen && r.mine && <Link to={`/requests/${id}/share`} aria-label="Share request" className={circle}><Share2 size={20} /></Link>}
-      </header>
+    <div className={page}>
+      <PageHeader
+        title="Blood request"
+        back="/requests"
+        action={isOpen && r.mine && <Link to={`/requests/${id}/share`} aria-label="Share request" className={iconButton}><Share2 size={20} /></Link>}
+      />
       {error && <p role="alert" className="rounded-xl bg-brand-soft p-3 font-bold text-brand">{error}</p>}
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[3fr_2fr]">
         <div className="space-y-4">

@@ -4,8 +4,9 @@ import { Bell, CalendarDays, ChevronRight, Info, MessageCircle, Settings } from 
 import { api } from '../../lib/api'
 import { supabase } from '../../lib/supabaseClient'
 import { useAuth } from '../auth/AuthContext'
+import { PageHeader, card, iconButton, page } from '../../components/ui'
 
-export const card = 'rounded-3xl border border-brand/15 bg-white p-5'
+export { card }
 const shortcuts = [['/messages', 'Messages', MessageCircle], ['/drives', 'Donation drives', CalendarDays], ['/notifications', 'Alerts', Bell]]
 const groups = ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-']
 
@@ -25,16 +26,18 @@ export default function ProfileShell({ subtitle, action, stats, children }) {
   }
 
   return (
-    <div className="space-y-4 p-4 lg:p-6">
-      <header className="flex flex-wrap items-center gap-3">
-        <div className="min-w-0 flex-1">
-          <h1 className="text-4xl">My profile</h1>
-          <p className="text-muted">{subtitle}</p>
-        </div>
-        {action && <div className="order-last w-full sm:order-none sm:w-auto">{action}</div>}
-        <Link to="/home" aria-label="Info and help" title="Info and help" className="grid size-12 place-items-center rounded-full border border-brand/20 bg-white"><Info /></Link>
-        <Link to="/settings" aria-label="Settings" className="grid size-12 place-items-center rounded-full border border-brand/20 bg-white"><Settings /></Link>
-      </header>
+    <div className={page}>
+      <PageHeader
+        title="My profile"
+        subtitle={subtitle}
+        action={(
+          <div className="flex flex-wrap items-center gap-2">
+            {action}
+            <Link to="/home" aria-label="Info and help" title="Info and help" className={iconButton}><Info size={20} /></Link>
+            <Link to="/settings" aria-label="Settings" className={iconButton}><Settings size={20} /></Link>
+          </div>
+        )}
+      />
 
       <section className={`${card} flex flex-wrap items-center gap-5`}>
         <span className="grid size-18 place-items-center rounded-full bg-brand text-3xl font-bold text-white">{profile.full_name[0]}</span>

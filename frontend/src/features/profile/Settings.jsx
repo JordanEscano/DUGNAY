@@ -1,16 +1,16 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router'
-import { Bell, ChevronLeft, ChevronRight, KeyRound, LogOut, Moon, ShieldCheck, Type, User, Zap } from 'lucide-react'
+import { Link } from 'react-router'
+import { Bell, ChevronRight, KeyRound, LogOut, Moon, ShieldCheck, Type, User, Zap } from 'lucide-react'
 import { getPref, setPref } from '../../lib/prefs'
 import { supabase } from '../../lib/supabaseClient'
 import { useAuth } from '../auth/AuthContext'
+import { PageHeader, card, page } from '../../components/ui'
 
-const card = 'rounded-3xl border border-brand/15 bg-white p-5'
 const row = 'flex w-full cursor-pointer items-center gap-4 py-3 text-left'
 
 const Label = ({ icon: Icon, title, text }) => (
   <>
-    <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-brand-soft text-brand"><Icon size={20} /></span>
+    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand"><Icon size={20} /></span>
     <span className="min-w-0 flex-1"><b className="block">{title}</b><span className="text-sm text-muted">{text}</span></span>
   </>
 )
@@ -34,7 +34,6 @@ const Section = ({ title, children }) => (
 
 export default function Settings() {
   const { profile, signOut } = useAuth()
-  const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const [message, setMessage] = useState('')
 
@@ -49,16 +48,13 @@ export default function Settings() {
   }
 
   return (
-    <div className="space-y-4 p-4 lg:p-6">
-      <header className="flex items-center gap-4">
-        <button aria-label="Back to my profile" onClick={() => navigate('/profile')} className="grid size-12 cursor-pointer place-items-center rounded-full border border-brand/20 bg-white"><ChevronLeft /></button>
-        <div><h1 className="text-4xl">Settings</h1><p className="text-muted">Make DUGNAY work the way you like.</p></div>
-      </header>
+    <div className={page}>
+      <PageHeader title="Settings" subtitle="Make DUGNAY work the way you like." back="/profile" />
 
       <Link to="/profile" className="flex items-center gap-4 rounded-3xl bg-gradient-to-br from-[#c01a29] to-[#6d0a13] p-5 text-white shadow-lg">
-        <span className="grid size-14 place-items-center rounded-full bg-[#fff] text-2xl font-bold text-[#b3121f]">{profile.full_name[0]}</span>
-        <span className="flex-1"><b className="block text-xl">{profile.full_name}</b><span className="text-sm capitalize">{profile.role}</span></span>
-        <User size={18} /><span className="font-bold">View profile</span>
+        <span className="grid size-12 place-items-center rounded-full bg-[#fff] text-xl font-bold text-[#b3121f]">{profile.full_name[0]}</span>
+        <span className="flex-1"><b className="block text-lg">{profile.full_name}</b><span className="text-sm capitalize">{profile.role}</span></span>
+        <User size={18} /><span className="text-sm font-bold">View profile</span>
       </Link>
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
@@ -69,9 +65,9 @@ export default function Settings() {
         </Section>
 
         <Section title="Account">
-          <Link to="/notifications" className={row}><Label icon={Bell} title="Alerts" text="Replies and request updates" /><ChevronRight /></Link>
+          <Link to="/notifications" className={row}><Label icon={Bell} title="Alerts" text="Replies and request updates" /><ChevronRight size={18} /></Link>
           <div>
-            <button aria-expanded={open} onClick={() => setOpen(!open)} className={row}><Label icon={KeyRound} title="Change password" text="At least 8 characters" /><ChevronRight className={open ? 'rotate-90' : ''} /></button>
+            <button aria-expanded={open} onClick={() => setOpen(!open)} className={row}><Label icon={KeyRound} title="Change password" text="At least 8 characters" /><ChevronRight size={18} className={open ? 'rotate-90' : ''} /></button>
             {open && (
               <form onSubmit={savePassword} className="space-y-2 pb-3">
                 <input name="current" type="password" required autoComplete="current-password" placeholder="Current password" aria-label="Current password" className="field" />
@@ -82,7 +78,7 @@ export default function Settings() {
               </form>
             )}
           </div>
-          <button onClick={() => window.confirm('Sign out of DUGNAY?') && signOut()} className={row}><Label icon={LogOut} title="Sign out" text="End this session" /></button>
+          <button onClick={() => window.confirm('Log out of DUGNAY?') && signOut()} className={row}><Label icon={LogOut} title="Log out" text="End this session" /></button>
         </Section>
 
         <Section title="Privacy and safety">

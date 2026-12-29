@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { ChevronLeft, Clock, ShieldCheck, UserRound } from 'lucide-react'
+import { Clock, ShieldCheck, UserRound } from 'lucide-react'
+import { PageHeader, page } from '../../components/ui'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { CircleMarker, MapContainer, TileLayer, useMapEvents } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
@@ -54,11 +55,9 @@ export default function NewRequest() {
   }
 
   return (
-    <form onSubmit={submit} className="grid content-start items-start gap-4 p-4 lg:p-6 lg:grid-cols-2">
-      <header className="flex items-center gap-4 lg:col-span-2">
-        <button type="button" aria-label="Back" onClick={() => navigate(-1)} className="grid size-12 cursor-pointer place-items-center rounded-full border border-brand/20 bg-white"><ChevronLeft /></button>
-        <h1 className="text-3xl">New blood request</h1>
-      </header>
+    <form onSubmit={submit} className={`${page} grid content-start items-start gap-6 lg:grid-cols-2 lg:[&>header]:col-span-2`}>
+      <PageHeader title="New blood request" back />
+
 
       <div className="space-y-4">
         <b className="block">Who should be asked?</b>
@@ -77,7 +76,7 @@ export default function NewRequest() {
           <p className="flex gap-3 rounded-2xl bg-brand-soft p-4 text-sm"><UserRound className="shrink-0 text-brand" /><span>You picked a donor on the map. They will see this request and can say yes or no.</span></p>
         )}
         {missingDonor && (
-          <p className="rounded-2xl border border-brand/20 bg-white p-4 text-sm">To ask one donor, open the map, pick a donor, and tap <b>Ask</b>. <Link to="/map" className="font-bold text-brand">Go to the map →</Link></p>
+          <p className="rounded-2xl border border-brand/20 bg-white p-4 text-sm">To ask one donor, open the map, pick a donor, and tap <b>Ask to donate</b>. <Link to="/map" className="font-bold text-brand">Go to the map →</Link></p>
         )}
 
         <b className="block">Blood group needed</b>

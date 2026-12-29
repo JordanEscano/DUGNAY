@@ -4,8 +4,8 @@ import { QRCodeSVG } from 'qrcode.react'
 import { api } from '../../lib/api'
 import { driveQrHelp } from '../../lib/labels'
 import { useAuth } from '../auth/AuthContext'
+import { PageHeader, card, page } from '../../components/ui'
 
-const card = 'rounded-3xl border border-brand/15 bg-white p-5'
 const key = (d) => new Date(d).toLocaleDateString('en-CA')
 const time = (d) => new Date(d).toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' })
 
@@ -42,8 +42,8 @@ export default function Drives() {
   }
 
   return (
-    <div className="grid content-start items-start gap-4 p-4 lg:p-6 lg:grid-cols-2 lg:[&>h1]:col-span-2">
-      <h1 className="font-display text-4xl uppercase">Donation drives</h1>
+    <div className={`${page} grid content-start items-start gap-6 lg:grid-cols-2 lg:[&>header]:col-span-2`}>
+      <PageHeader title="Donation drives" subtitle="Upcoming blood drives near you." />
       <div className="space-y-2">
       <section className={card}>
         <div className="flex items-center justify-between">
@@ -121,8 +121,8 @@ export function CheckIn() {
   const { code } = useParams()
   const [message, setMessage] = useState('')
   return (
-    <div className="mx-auto max-w-md space-y-4 p-6">
-      <h1 className="font-display text-4xl uppercase">Event check-in</h1>
+    <div className={`${page} max-w-md`}>
+      <PageHeader title="Event check-in" />
       <button className="btn" onClick={() => api('/drives/checkin', { code }).then((d) => setMessage(`Checked in: ${d.title}`)).catch((e) => setMessage(e.message))}>
         Check me in
       </button>

@@ -5,15 +5,38 @@ import { Bell, LocateFixed, Lock, Plus, QrCode, Search, SlidersHorizontal } from
 import { Circle, MapContainer, Marker, TileLayer } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
 import { api } from '../../lib/api'
+import { statusLabel } from '../../lib/labels'
 import { useAuth } from '../auth/AuthContext'
 import { RequestCard, canRequest, useRequests } from '../requests/Requests'
 
 const groups = ['All', 'A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-']
+
+// Donor blood groups whose red cells can go to each patient group
+const accepts = {
+  'A+': ['A+', 'A-', 'O+', 'O-'],
+  'A-': ['A-', 'O-'],
+  'B+': ['B+', 'B-', 'O+', 'O-'],
+  'B-': ['B-', 'O-'],
+  'AB+': ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'],
+  'AB-': ['A-', 'B-', 'O-', 'AB-'],
+  'O+': ['O+', 'O-'],
+  'O-': ['O-'],
+}
+
+const availability = { available: 'Available now', outside_hours: 'Outside contact hours, may reply later' }
+
 const pin = (group, red) => L.divIcon({
   className: '',
   iconSize: [40, 40],
   html: `<span class="grid size-10 place-items-center rounded-full border-2 text-sm font-bold shadow ${red ? 'border-white bg-brand text-white' : 'border-green-800 bg-white text-green-800'}">${group}</span>`,
 })
+
+// "8 days left", "Due within 24 hours" or "Past due", as on the requests page
+const timeLeft = (d) => {
+  const hours = (new Date(d) - Date.now()) / 36e5
+  if (hours < 0) return 'Past due'
+  return hours <= 24 ? 'Due within 24 hours' : `${Math.ceil(hours / 24)} days left`
+}
 
 export default function MapPage() {
   const { profile } = useAuth()
@@ -23,7 +46,6 @@ export default function MapPage() {
   const [group, setGroup] = useState('All')
   const [search, setSearch] = useState('')
   const [onlyNow, setOnlyNow] = useState(false)
-  const [tab, setTab] = useState('requests')
   const [here, setHere] = useState(null)
   const [map, setMap] = useState(null)
   const [sheet, setSheet] = useState(1) // mobile panel: 0 closed, 1 half, 2 tall
@@ -54,12 +76,18 @@ export default function MapPage() {
     `${x.area ?? ''} ${x.facility_name ?? ''}`.toLowerCase().includes(search.toLowerCase())
   const requests = list.filter((r) => match(r) && r.lat && ['verified', 'receiving_responses'].includes(r.status))
   const shown = donors.filter((d) => match(d) && (!onlyNow || d.availability === 'available'))
+  // The first request is the one shown in the red panel
+  const featured = requests[0]
+  const canDonate = (d) => !featured || accepts[featured.blood_group].includes(d.blood_group)
+  const compatible = shown.filter(canDonate)
+  const others = shown.filter((d) => !canDonate(d))
   // Your position stays in the browser and is only used for distances
   const km = (at) => here && (L.latLng(here).distanceTo(at) / 1000).toFixed(1)
   const locate = () => navigator.geolocation.getCurrentPosition(({ coords }) => {
     setHere([coords.latitude, coords.longitude])
     map.flyTo([coords.latitude, coords.longitude], 14)
   })
+  const message = (donorId) => api('/chats', { donor_id: donorId }).then((c) => navigate(`/messages/${c.id}`))
   const pins = [
     ...requests.map((r) => ({ key: r.id, at: [r.lat, r.lng], group: r.blood_group, red: true })),
     ...shown.map((d, i) => ({ key: `d${i}`, at: [d.approx_lat, d.approx_lng], group: d.blood_group })),
@@ -68,8 +96,33 @@ export default function MapPage() {
   const round = 'grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-white text-brand shadow-lg'
   const select = 'hidden rounded-full border border-stone-300 bg-white px-4 py-2.5 font-bold lg:block'
 
+  // One donor. ok: true = can donate to the featured request, false = cannot, undefined = no request to compare with
+  const donorRow = (d, i, ok) => {
+    const mine = d.user_id === profile.id
+    const info = [availability[d.availability] ?? 'Temporarily unavailable', here && `~${km([d.approx_lat, d.approx_lng])} km`].filter(Boolean).join(' · ')
+    const note = ok === false ? `${d.blood_group} red cells can’t go to ${featured.blood_group} patients` : info
+    return (
+      <div key={`${d.user_id ?? 'donor'}-${i}`} className={`space-y-3 rounded-3xl border-2 bg-white p-4 ${ok === false ? 'border-stone-200' : 'border-green-800'}`}>
+        <div className="flex items-center gap-3">
+          <span className={`grid size-12 shrink-0 place-items-center rounded-full border-2 font-bold ${ok === false ? 'border-stone-400 text-muted' : 'border-green-800 text-green-800'}`}>{d.blood_group}</span>
+          <p className="min-w-0 flex-1 text-sm">
+            <b className="block truncate text-base">{d.name ?? d.area ?? 'Donor'}</b>
+            <span className="text-muted">{note}</span>
+          </p>
+          {ok === false && !mine && <button onClick={() => message(d.user_id)} className="cursor-pointer rounded-2xl border border-brand px-4 py-2 font-bold text-brand">Message</button>}
+        </div>
+        {ok !== false && !mine && (
+          <div className="flex gap-2">
+            {canRequest(profile) && <button onClick={() => navigate(`/requests/new?donor=${d.user_id}`)} className="flex-1 cursor-pointer rounded-2xl bg-brand py-3 font-bold text-white">Ask to donate</button>}
+            <button onClick={() => message(d.user_id)} className={`cursor-pointer rounded-2xl border border-brand py-3 font-bold text-brand ${canRequest(profile) ? 'px-5' : 'flex-1'}`}>Message</button>
+          </div>
+        )}
+      </div>
+    )
+  }
+
   return (
-    <div className="relative flex h-[calc(100dvh-4.5rem)] flex-col max-md:-mb-6 md:h-dvh lg:grid lg:grid-cols-[1fr_24rem] lg:grid-rows-[auto_1fr] lg:gap-4 lg:p-4">
+    <div className="relative flex h-[calc(100dvh-4.5rem)] flex-col max-md:-mb-6 md:h-[calc(100dvh-4rem)] lg:grid lg:grid-cols-[1fr_28rem] lg:grid-rows-[auto_1fr] lg:gap-4 lg:p-4">
       <header className="absolute inset-x-3 top-3 z-[600] flex items-center gap-3 lg:static lg:col-span-2">
         <h1 className="hidden text-4xl lg:block">Find blood</h1>
         <label className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl bg-white py-1.5 pr-2 pl-4 shadow-lg lg:rounded-full lg:border lg:border-stone-300 lg:shadow-none">
@@ -113,7 +166,7 @@ export default function MapPage() {
           ))}
         </MapContainer>
       </div>
-      <aside className={`relative overflow-x-hidden -mt-5 shrink-0 space-y-3 transition-[max-height] rounded-t-3xl ${['max-h-28 overflow-hidden', 'max-h-[45%] overflow-y-auto', 'max-h-[80%] overflow-y-auto'][sheet]} lg:overflow-y-auto bg-paper p-4 shadow-[0_-8px_24px_rgb(0_0_0/.08)] lg:mt-0 lg:max-h-none lg:rounded-3xl lg:border lg:border-brand/15 lg:bg-white lg:shadow-none`}>
+      <aside className={`relative overflow-x-hidden -mt-5 shrink-0 space-y-5 transition-[max-height] rounded-t-3xl ${['max-h-28 overflow-hidden', 'max-h-[45%] overflow-y-auto', 'max-h-[80%] overflow-y-auto'][sheet]} lg:overflow-y-auto bg-paper p-4 shadow-[0_-8px_24px_rgb(0_0_0/.08)] lg:mt-0 lg:max-h-none lg:rounded-3xl lg:border lg:border-brand/15 lg:bg-white lg:shadow-none`}>
         <button {...swipe} onClick={() => { if (!swiped.current) setSheet((s) => (s === 1 ? 0 : 1)) }} aria-label="Swipe or tap to resize the list" className="sticky -top-4 z-10 -mx-4 -mt-4 flex w-[calc(100%+2rem)] cursor-grab touch-none justify-center bg-paper py-3 lg:hidden">
           <span className="h-1.5 w-12 rounded-full bg-stone-300" />
         </button>
@@ -124,34 +177,60 @@ export default function MapPage() {
           </div>
           {canRequest(profile) && <Link to="/requests/new" className="flex items-center gap-2 rounded-full bg-brand px-5 py-3 font-bold text-white shadow-lg lg:hidden"><Plus size={18} />Request blood</Link>}
         </div>
-        <div className="grid grid-cols-2 rounded-2xl bg-brand-soft p-1">
-          {['requests', 'donors'].map((t) => (
-            <button key={t} onClick={() => setTab(t)} className={`cursor-pointer rounded-xl py-2 font-bold capitalize ${tab === t ? 'bg-white shadow' : ''}`}>{t}</button>
-          ))}
-        </div>
-        {tab === 'requests' && requests.map((r, i) => i ? <RequestCard key={r.id} r={r} km={km([r.lat, r.lng])} /> : (
-          <div key={r.id} className="rounded-3xl border-2 border-brand bg-white [&>a]:border-0">
-            <RequestCard r={r} km={km([r.lat, r.lng])} />
-            <div className="flex gap-2 px-4 pb-4">
-              <Link to={`/requests/${r.id}`} className="btn text-center">{profile.role !== 'donor' ? 'View request' : r.responded ? 'You responded' : 'Respond to this request'}</Link>
-              {r.mine && <Link to={`/requests/${r.id}/share`} aria-label="Share QR code" className="grid w-14 shrink-0 place-items-center rounded-2xl border border-brand text-brand"><QrCode /></Link>}
+
+        {featured ? (
+          <section className="space-y-4 rounded-3xl bg-brand p-5 text-white shadow-lg">
+            <div className="flex items-start justify-between gap-3">
+              <h3 className="font-display text-4xl leading-none uppercase">{featured.bags} bag{featured.bags > 1 && 's'} of {featured.blood_group}</h3>
+              <span className="shrink-0 rounded-full bg-white px-3 py-1 text-sm font-bold text-brand">{timeLeft(featured.needed_by)}</span>
             </div>
-          </div>
-        ))}
-        {tab === 'requests' && shown.length > 0 && <b className="block text-sm">Donors nearby</b>}
-        {shown.map((d, i) => (
-          <div key={i} className="flex flex-wrap items-center gap-3 rounded-3xl border border-green-800/20 bg-white p-4">
-            <span className="grid size-14 place-items-center rounded-full border-2 border-green-800 text-lg font-bold text-green-800">{d.blood_group}</span>
-            <p className="min-w-32 flex-1"><b className="block">{{ available: 'Available now', outside_hours: 'Outside contact hours' }[d.availability] ?? 'Temporarily unavailable'}</b>{d.area}{here && ` · ~${km([d.approx_lat, d.approx_lng])} km`}</p>
-            {d.user_id !== profile.id && canRequest(profile) && (
-              <button onClick={() => navigate(`/requests/new?donor=${d.user_id}`)} className="cursor-pointer rounded-xl bg-brand px-3 py-2 font-bold text-white">Ask</button>
+            <p className="text-sm">
+              Needed {new Date(featured.needed_by).toLocaleDateString('en-PH', { weekday: 'long', month: 'short', day: 'numeric' })} · {featured.facility_name} · {statusLabel[featured.status]}
+            </p>
+            <div className="flex gap-2">
+              <Link to={`/requests/${featured.id}`} className="flex-1 rounded-2xl bg-white py-3 text-center font-bold text-brand">
+                {profile.role !== 'donor' ? 'View request' : featured.responded ? 'You responded' : 'Respond to this request'}
+              </Link>
+              {featured.mine && (
+                <Link to={`/requests/${featured.id}/share`} className="flex items-center justify-center gap-2 rounded-2xl border-2 border-white px-4 py-3 font-bold">
+                  <QrCode size={18} />Share QR code
+                </Link>
+              )}
+            </div>
+          </section>
+        ) : (
+          <p className="rounded-3xl border border-dashed border-brand/30 bg-white p-5 text-center text-muted"><b className="block text-ink">No open requests near you</b>Donors nearby are listed below.</p>
+        )}
+
+        {featured ? (
+          <>
+            <section className="space-y-3">
+              <h3 className="text-lg font-bold">Can donate to this request ({compatible.length})</h3>
+              {compatible.map((d, i) => donorRow(d, i, true))}
+              {!compatible.length && <p className="text-sm text-muted">No donors who can give {featured.blood_group} nearby yet.</p>}
+            </section>
+            {others.length > 0 && (
+              <section className="space-y-3">
+                <h3 className="text-lg font-bold">Other donors nearby ({others.length})</h3>
+                {others.map((d, i) => donorRow(d, i, false))}
+              </section>
             )}
-            {d.user_id !== profile.id && (
-              <button onClick={() => api('/chats', { donor_id: d.user_id }).then((c) => navigate(`/messages/${c.id}`))}
-                className="cursor-pointer rounded-xl border border-brand px-3 py-2 font-bold text-brand">Message</button>
+            <p className="text-sm text-muted">{featured.blood_group} patients can receive {accepts[featured.blood_group].join(' or ')} red cells. The blood bank confirms the match.</p>
+            {requests.length > 1 && (
+              <section className="space-y-3">
+                <h3 className="text-lg font-bold">Other requests near you</h3>
+                {requests.slice(1).map((r) => <RequestCard key={r.id} r={r} km={km([r.lat, r.lng])} />)}
+              </section>
             )}
-          </div>
-        ))}
+          </>
+        ) : (
+          shown.length > 0 && (
+            <section className="space-y-3">
+              <h3 className="text-lg font-bold">Donors nearby ({shown.length})</h3>
+              {shown.map((d, i) => donorRow(d, i, undefined))}
+            </section>
+          )
+        )}
       </aside>
     </div>
   )

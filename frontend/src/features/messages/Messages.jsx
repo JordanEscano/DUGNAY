@@ -36,7 +36,7 @@ export default function Messages({ base = '/messages', requestPath = '/requests'
   const shown = chats?.filter((c) => c.name.toLowerCase().includes(search.toLowerCase()) && (!onlyUnread || unread(c)))
 
   return (
-    <div className="flex h-[calc(100dvh-4.5rem)] max-md:-mb-6 md:h-dvh">
+    <div className="flex h-[calc(100dvh-4.5rem)] max-md:-mb-6 md:h-[calc(100dvh-4rem)]">
       <aside className={`w-full flex-col border-brand/15 lg:flex lg:border-r lg:w-96 lg:shrink-0 ${id ? 'hidden' : 'flex'}`}>
         <div className="space-y-3 p-4">
           <h1 className="text-4xl">Messages</h1>

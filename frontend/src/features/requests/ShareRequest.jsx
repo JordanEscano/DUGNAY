@@ -5,6 +5,7 @@ import { api } from '../../lib/api'
 import { requestQrHelp } from '../../lib/labels'
 import { useAuth } from '../auth/AuthContext'
 import { useRequests } from './Requests'
+import { PageHeader, page } from '../../components/ui'
 
 const Card = ({ r, children }) => (
   <section className="overflow-hidden rounded-3xl bg-white text-center shadow">
@@ -40,8 +41,8 @@ export default function ShareRequest() {
   }
 
   return (
-    <div className="mx-auto max-w-md space-y-3 p-4">
-      <h1 className="font-display text-4xl uppercase">Share request</h1>
+    <div className={`${page} max-w-md`}>
+      <PageHeader title="Share request" back />
       {shareable.includes(r.status) ? (
         <>
           <Card r={r}>

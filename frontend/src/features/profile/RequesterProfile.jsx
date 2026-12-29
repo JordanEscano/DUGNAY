@@ -4,6 +4,7 @@ import { Droplet, Plus } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import { useRequests, canRequest } from '../requests/Requests'
 import ProfileShell, { card } from './ProfileShell'
+import { primaryPill } from '../../components/ui'
 
 const active = ['pending_review', 'verified', 'receiving_responses']
 const filters = { All: () => true, Active: (s) => active.includes(s), Fulfilled: (s) => s === 'fulfilled', Closed: (s) => s === 'cancelled' || s === 'expired' }
@@ -29,7 +30,7 @@ export default function RequesterProfile() {
   return (
     <ProfileShell
       subtitle="Your requests and account in one place"
-      action={canRequest(profile) && <Link to="/requests/new" className="flex items-center gap-2 rounded-full bg-brand px-5 py-3 font-bold text-white shadow-lg"><Plus size={18} />Request blood</Link>}
+      action={canRequest(profile) && <Link to="/requests/new" className={primaryPill}><Plus size={18} />Request blood</Link>}
       stats={[[count('All'), 'Total'], [count('Active'), 'Active', 'text-blue-800'], [count('Fulfilled'), 'Fulfilled', 'text-green-800']]}
     >
       <section className="rounded-3xl bg-gradient-to-br from-[#b3121f] to-[#5c0810] p-6 text-white">
