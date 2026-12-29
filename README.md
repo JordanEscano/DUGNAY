@@ -1,8 +1,6 @@
 <div align="center">
 
-<img src="frontend/src/assets/logo.png" alt="DUGNAY logo" width="140">
-
-# DUGNAY
+<h1><img src="frontend/src/assets/logo.png" alt="" width="60" align="center"> DUGNAY</h1>
 
 **Connecting Communities, Bridging Lives.**
 
