@@ -1,6 +1,8 @@
 <div align="center">
 
-# 🩸 DUGNAY
+<img src="frontend/src/assets/logo.png" alt="DUGNAY logo" width="140">
+
+# DUGNAY
 
 **Connecting Communities, Bridging Lives.**
 
