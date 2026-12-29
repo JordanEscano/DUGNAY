@@ -1,0 +1,210 @@
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Figtree:wght@400;600;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --color-brand: #b3121f;
+  --color-brand-soft: #fbecec;
+  --color-ink: #2b1518;
+  --color-muted: #6b5457;
+  --color-paper: #fffafa;
+  --font-sans: 'Figtree', sans-serif;
+  --font-display: 'Barlow Condensed', sans-serif;
+}
+
+body {
+  @apply bg-paper font-sans text-ink;
+  background-image:
+    radial-gradient(circle at 100% 0, rgb(179 18 31 / .09) 0 8rem, rgb(179 18 31 / .04) 8rem 12rem, transparent 12rem),
+    radial-gradient(circle at 0 90%, rgb(179 18 31 / .08) 0 9rem, rgb(179 18 31 / .03) 9rem 14rem, transparent 14rem);
+  background-attachment: fixed;
+}
+
+h1,
+h2 {
+  @apply tracking-wide;
+}
+
+h1 {
+  @apply font-display uppercase;
+}
+
+@utility field {
+  @apply w-full rounded-2xl border border-stone-400 bg-white px-4 py-3.5;
+}
+
+@utility btn {
+  @apply shadow-lg shadow-brand/25 w-full cursor-pointer rounded-2xl bg-brand py-4 font-bold text-white disabled:opacity-60;
+}
+
+html.large-text {
+  font-size: 18px;
+}
+
+:root.dark {
+  color-scheme: dark;
+  --color-paper: #171112;
+  --color-ink: #f6ecec;
+  --color-muted: #c4aeb1;
+  --color-brand-soft: #3a2226;
+}
+
+.dark .bg-white,
+.dark .field,
+.dark select,
+.dark input:not([type='checkbox']) {
+  background-color: #241a1c;
+}
+
+.dark .text-brand {
+  color: #ff8a92;
+}
+
+.dark .text-green-800 {
+  color: #86efac;
+}
+
+.dark .text-blue-800 {
+  color: #93c5fd;
+}
+
+.dark .text-amber-800 {
+  color: #fcd34d;
+}
+
+.dark .bg-green-50,
+.dark .bg-blue-50,
+.dark .bg-amber-50,
+.dark .bg-stone-100 {
+  background-color: #33282a;
+}
+
+.dark .bg-ink {
+  background-color: #0d0809;
+}
+
+.dark .leaflet-tile {
+  filter: invert(1) hue-rotate(180deg) brightness(.9) contrast(.9);
+}
+
+/* White backgrounds that the .dark .bg-white rule does not match */
+.dark .bg-white\/95 {
+  background-color: rgb(36 26 28 / .95);
+}
+
+@media (min-width: 64rem) {
+  .dark .lg\:bg-white {
+    background-color: #241a1c;
+  }
+}
+
+.dark .leaflet-container .leaflet-control-attribution {
+  background: rgb(36 26 28 / .85);
+  color: #c4aeb1;
+}
+
+.dark .leaflet-container .leaflet-control-attribution a {
+  color: #ff8a92;
+}
+
+/* Phones: smaller text, buttons and spacing on every page */
+@media (max-width: 639px) {
+  html {
+    overflow-x: clip;
+  }
+
+  h1.text-6xl,
+  h1.text-7xl {
+    font-size: 2.5rem;
+    line-height: 1.1;
+  }
+
+  main h1 {
+    font-size: 1.75rem;
+    line-height: 1.15;
+  }
+
+  main .text-6xl,
+  main .text-5xl {
+    font-size: 2.25rem;
+    line-height: 1.1;
+  }
+
+  main .font-display.text-4xl {
+    font-size: 1.75rem;
+    line-height: 1.15;
+  }
+
+  main .p-6,
+  main .p-5 {
+    padding: 1rem;
+  }
+
+  main .rounded-3xl {
+    border-radius: 1.25rem;
+  }
+
+  main .size-28 {
+    width: 4.5rem;
+    height: 4.5rem;
+  }
+
+  main .size-18,
+  main .size-16,
+  main .size-14 {
+    width: 3rem;
+    height: 3rem;
+  }
+
+  main .size-12 {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  main .btn {
+    padding-block: .75rem;
+  }
+
+  main .field {
+    padding: .625rem .75rem;
+  }
+
+  main button.py-4,
+  main button.py-3 {
+    padding-block: .625rem;
+  }
+
+  main .grid>* {
+    min-width: 0;
+  }
+
+  main input,
+  main select {
+    min-width: 0;
+  }
+
+  main .grid-cols-3>button {
+    padding-inline: .25rem;
+    font-size: .75rem;
+  }
+
+  main b,
+  main p {
+    overflow-wrap: break-word;
+  }
+
+  main header>input {
+    order: 9;
+    width: 100%;
+  }
+
+  nav.fixed>a {
+    flex: 1;
+    min-width: 0;
+    padding-inline: 0;
+    font-size: .6875rem;
+  }
+
+  main .grid-cols-2:has(input[type='date']) {
+    grid-template-columns: 1fr;
+  }
+}
