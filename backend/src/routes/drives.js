@@ -9,9 +9,13 @@ const check = ({ data, error }) => { if (error) throw error; return data }
 
 router.get('/', async (req, res) => {
   const me = req.profile
-  const rows = check(await supabase.from('drives')
+  const past = req.query.past === '1' // ?past=1 lists finished drives, newest first
+  const all = supabase.from('drives')
     .select('*, drive_registrations(user_id, checked_in_at), poster:profiles!drives_posted_by_fkey(facilities(name))')
-    .gte('ends_at', new Date().toISOString()).order('starts_at'))
+  const now = new Date().toISOString()
+  const rows = check(await (past
+    ? all.lt('ends_at', now).order('starts_at', { ascending: false }).limit(50)
+    : all.gte('ends_at', now).order('starts_at')))
   res.json(rows.map(({ posted_by, check_in_code, drive_registrations: r, poster, ...d }) => ({
     ...d,
     poster: poster?.facilities?.name ?? 'DUGNAY Administrator',
@@ -19,18 +23,31 @@ router.get('/', async (req, res) => {
     count: r.length,
     attended: r.filter((x) => x.checked_in_at).length,
     code: me.role === 'admin' || posted_by === me.id ? check_in_code : null,
+    can_manage: me.role === 'admin' || (posted_by === me.id && me.status === 'active'),
   })))
 })
+
+const driveSchema = z.object({
+  title: z.string().trim().min(3, 'Enter a title'),
+  venue: z.string().trim().min(3, 'Enter the venue'),
+  starts_at: z.iso.datetime(),
+  ends_at: z.iso.datetime(),
+}).refine((d) => new Date(d.ends_at) > new Date(d.starts_at), 'End time must be after the start')
+
+// Only an admin, or the approved facility that posted the drive, may change it
+async function manage(req, res) {
+  const { role, status, id } = req.profile
+  const drive = check(await supabase.from('drives').select('posted_by').eq('id', req.params.id).maybeSingle())
+  if (!drive) res.status(404).json({ error: 'Drive not found' })
+  else if (role !== 'admin' && !(drive.posted_by === id && status === 'active')) res.status(403).json({ error: 'You cannot change this drive' })
+  else return true
+  return false
+}
 
 router.post('/', async (req, res) => {
   const { role, status, id } = req.profile
   if (role !== 'admin' && !(role === 'facility' && status === 'active')) return res.status(403).json({ error: 'Only admins and approved facilities can post drives' })
-  const data = z.object({
-    title: z.string().trim().min(3, 'Enter a title'),
-    venue: z.string().trim().min(3, 'Enter the venue'),
-    starts_at: z.iso.datetime(),
-    ends_at: z.iso.datetime(),
-  }).refine((d) => new Date(d.ends_at) > new Date(d.starts_at), 'End time must be after the start').parse(req.body)
+  const data = driveSchema.parse(req.body)
   check(await supabase.from('drives').insert({ ...data, posted_by: id }))
   res.status(201).json({ ok: true })
 })
@@ -47,6 +64,19 @@ router.post('/checkin', async (req, res) => {
 
 router.post('/:id/interest', async (req, res) => {
   check(await supabase.from('drive_registrations').upsert({ drive_id: req.params.id, user_id: req.profile.id }))
+  res.json({ ok: true })
+})
+
+router.post('/:id', async (req, res) => {
+  if (!(await manage(req, res))) return
+  check(await supabase.from('drives').update(driveSchema.parse(req.body)).eq('id', req.params.id))
+  res.json({ ok: true })
+})
+
+router.post('/:id/delete', async (req, res) => {
+  if (!(await manage(req, res))) return
+  check(await supabase.from('drive_registrations').delete().eq('drive_id', req.params.id))
+  check(await supabase.from('drives').delete().eq('id', req.params.id))
   res.json({ ok: true })
 })
 
