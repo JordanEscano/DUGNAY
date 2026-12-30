@@ -1,33 +1,34 @@
 import { useState } from 'react'
-import { Card, line, useAdmin } from './parts'
+import { List, Panel, solid, Tabs, useAdmin, useTab } from './parts'
 
-const roles = ['all', 'donor', 'requester', 'facility', 'admin']
-const tone = { active: 'bg-green-50 text-green-800', pending: 'bg-amber-50 text-amber-800', suspended: 'bg-stone-100 text-muted' }
+const tabs = [['all', 'All'], ['donor', 'Donors'], ['requester', 'Requesters'], ['facility', 'Facilities'], ['admin', 'Admins']]
 
 export default function AccountsPage() {
   const { accounts, search, post } = useAdmin()
-  const [role, setRole] = useState('all')
-  const rows = accounts.filter((a) => (role === 'all' || a.role === role) && a.full_name.toLowerCase().includes(search))
-  const change = (a) => {
-    const status = a.status === 'active' ? 'suspended' : 'active'
-    if (window.confirm(`Set ${a.full_name} to ${status}?`)) post(`/admin/accounts/${a.id}`, { status })
+  const [tab, setTab] = useTab(tabs)
+  const [status, setStatus] = useState('')
+  const [byName, setByName] = useState(false)
+  const [id, setId] = useState(null)
+  const open = accounts.find((a) => a.id === id)
+  const found = accounts.filter((a) => (tab === 'all' || a.role === tab) && (!status || a.status === status) && a.full_name.toLowerCase().includes(search))
+  if (byName) found.sort((a, b) => a.full_name.localeCompare(b.full_name))
+  const change = () => {
+    const next = open.status === 'active' ? 'suspended' : 'active'
+    if (window.confirm(`${next === 'active' ? 'Activate' : 'Suspend'} ${open.full_name}?`)) post(`/admin/accounts/${open.id}`, { status: next })
   }
   return (
     <>
+      <Tabs tabs={tabs} tab={tab} onChange={setTab} />
       <div className="flex flex-wrap gap-2">
-        {roles.map((r) => <button key={r} aria-pressed={role === r} onClick={() => setRole(r)} className={`cursor-pointer rounded-full px-4 py-2 text-sm font-bold capitalize ${role === r ? 'bg-brand text-white' : 'bg-white'}`}>{r}</button>)}
+        <select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)} className="field !w-auto"><option value="">Any status</option><option value="active">Active</option><option value="pending">Pending</option><option value="suspended">Suspended</option></select>
+        <select aria-label="Sort" value={byName ? 'name' : 'new'} onChange={(e) => setByName(e.target.value === 'name')} className="field !w-auto"><option value="new">Newest first</option><option value="name">Name A to Z</option></select>
       </div>
-      <Card title="Accounts" side={<span className="text-sm text-muted">{rows.length} shown</span>}>
-        {!rows.length && <p className="text-muted">No accounts match.</p>}
-        {rows.map((a) => (
-          <div key={a.id} className="flex flex-wrap items-center gap-3 py-3">
-            <span className="grid size-11 place-items-center rounded-full bg-brand-soft font-bold text-brand">{a.full_name[0]}</span>
-            <p className="min-w-0 flex-1"><b className="block">{a.full_name}</b><span className="text-sm text-muted capitalize">{a.role}</span></p>
-            <span className={`rounded-full px-3 py-1 text-xs font-bold capitalize ${tone[a.status]}`}>{a.status}</span>
-            {a.role !== 'admin' && <button className={`${line} w-28`} onClick={() => change(a)}>{a.status === 'active' ? 'Suspend' : 'Activate'}</button>}
-          </div>
-        ))}
-      </Card>
+      <List rows={found.map((a) => ({ id: a.id, badge: a.full_name[0], title: a.full_name, sub: a.role, tag: a.status }))} onOpen={setId} empty="No accounts match." />
+      {open && (
+        <Panel title={open.full_name} onClose={() => setId(null)} facts={[['Role', open.role], ['Status', open.status], ...(open.facilities ? [['Facility', open.facilities.name]] : [])]}>
+          {open.role !== 'admin' && <button className={solid} onClick={change}>{open.status === 'active' ? 'Suspend account' : 'Activate account'}</button>}
+        </Panel>
+      )}
     </>
   )
 }

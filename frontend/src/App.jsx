@@ -17,8 +17,7 @@ import FacilitiesPage from './features/admin/FacilitiesPage'
 import ReportsPage from './features/admin/ReportsPage'
 import DrivesPage from './features/admin/DrivesPage'
 import AdminMap from './features/admin/AdminMap'
-import AdminProfile from './features/admin/AdminProfile'
-import AdminSettings from './features/admin/AdminSettings'
+import AccountPage from './features/admin/AccountPage'
 import Drives, { CheckIn } from './features/drives/Drives'
 import ForgotPassword, { ResetPassword } from './features/auth/ForgotPassword'
 import Landing from './features/landing/Landing'
@@ -61,8 +60,8 @@ export default function App() {
             <Route path="reports" element={<ReportsPage />} />
             <Route path="drives" element={<DrivesPage />} />
             <Route path="map" element={<AdminMap />} />
-            <Route path="profile" element={<AdminProfile />} />
-            <Route path="settings" element={<AdminSettings />} />
+            <Route path="profile" element={<AccountPage />} />
+            <Route path="settings" element={<Navigate to="/admin/profile" replace />} />
           </Route>
           <Route path="/facility" element={<ProtectedRoute roles={['facility']}><FacilityLayout /></ProtectedRoute>}>
             <Route index element={<FacilityHome />} />

@@ -1,6 +1,33 @@
-import { Card, RequestTable, useAdmin } from './parts'
+import { useState } from 'react'
+import { day, line, List, Panel, solid, statusName, Tabs, useAdmin, useTab } from './parts'
+
+const groups = { pending: ['pending_review'], active: ['verified', 'receiving_responses'], history: ['fulfilled', 'cancelled', 'expired'] }
 
 export default function ReviewPage() {
-  const { waiting, search } = useAdmin()
-  return <Card title="Requests awaiting review"><RequestTable rows={waiting.filter((r) => r.facility_name.toLowerCase().includes(search))} /></Card>
+  const { requests, search, post } = useAdmin()
+  const tabs = [['pending', 'Pending'], ['active', 'Active'], ['history', 'History']].map(([k, label]) => [k, label, requests.filter((r) => groups[k].includes(r.status)).length])
+  const [tab, setTab] = useTab(tabs)
+  const [id, setId] = useState(null)
+  const open = requests.find((r) => r.id === id)
+  const rows = requests.filter((r) => groups[tab].includes(r.status) && r.facility_name.toLowerCase().includes(search))
+    .map((r) => ({ id: r.id, badge: r.blood_group, title: r.facility_name, sub: `${r.bags} bag${r.bags > 1 ? 's' : ''} · needed ${day(r.needed_by)}`, tag: statusName(r.status) }))
+  const set = (status, question) => {
+    if (question && !window.confirm(question)) return
+    post(`/requests/${open.id}/status`, { status })
+    setId(null)
+  }
+  const what = open && `the ${open.blood_group} request for ${open.facility_name}`
+  return (
+    <>
+      <Tabs tabs={tabs} tab={tab} onChange={setTab} />
+      <List rows={rows} onOpen={setId} empty="No requests here." />
+      {open && (
+        <Panel title={open.facility_name} onClose={() => setId(null)} facts={[['Blood group', open.blood_group], ['Bags', open.bags], ['Needed by', day(open.needed_by)], ['Submitted by', open.requester?.role === 'facility' ? 'Facility representative' : 'Requester'], ['Status', statusName(open.status)]]}>
+          {groups.pending.includes(open.status) && <button className={solid} onClick={() => set('verified')}>Verify</button>}
+          {groups.active.includes(open.status) && <button className={solid} onClick={() => set('fulfilled', `Mark ${what} as fulfilled?`)}>Mark fulfilled</button>}
+          {!groups.history.includes(open.status) && <button className={line} onClick={() => set('cancelled', `Reject ${what}? This cancels it.`)}>Reject</button>}
+        </Panel>
+      )}
+    </>
+  )
 }

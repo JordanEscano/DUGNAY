@@ -1,11 +1,12 @@
 import Logo from '../../components/Logo'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, Fragment } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
-import { BarChart3, CalendarDays, Droplet, Flag, Map, Menu, Settings, ShieldCheck, User, Users } from 'lucide-react'
+import { BarChart3, CalendarDays, Droplet, Flag, Map, Menu, ShieldCheck, User, Users } from 'lucide-react'
 import { api } from '../../lib/api'
 import { useAuth } from '../auth/AuthContext'
 
-const links = [['/admin', 'Overview', BarChart3], ['/admin/review', 'Request review', Droplet], ['/admin/accounts', 'Accounts', Users], ['/admin/facilities', 'Facilities', ShieldCheck], ['/admin/reports', 'Safety reports', Flag], ['/admin/drives', 'Donation drives', CalendarDays], ['/admin/map', 'Admin map', Map], ['/admin/profile', 'My profile', User], ['/admin/settings', 'Settings', Settings]]
+const links = [['/admin', 'Overview', BarChart3], ['/admin/review', 'Requests', Droplet], ['/admin/reports', 'Safety reports', Flag], ['/admin/facilities', 'Facilities', ShieldCheck], ['/admin/accounts', 'Accounts', Users], ['/admin/drives', 'Donation drives', CalendarDays], ['/admin/map', 'Admin map', Map], ['/admin/profile', 'Account', User]]
+const groups = { '/admin': 'WORK', '/admin/accounts': 'MANAGE', '/admin/profile': 'YOU' }
 
 export default function AdminLayout() {
   const { profile, signOut } = useAuth()
@@ -30,10 +31,13 @@ export default function AdminLayout() {
       <nav onClick={(e) => e.target.closest('a') && setMenu(false)} className={`fixed inset-y-0 left-0 z-[1100] flex w-64 flex-col gap-1 overflow-y-auto bg-[#2b1518] p-3 font-bold text-white transition-all md:visible md:sticky md:top-0 md:h-screen md:w-60 md:shrink-0 md:translate-x-0 ${menu ? 'visible translate-x-0' : 'invisible -translate-x-full'}`}>
         <div className="mb-4 flex items-center gap-3 p-1"><Logo onDark className="size-11" /><p className="font-display text-2xl leading-none tracking-widest">DUGNAY<span className="block text-xs">ADMINISTRATOR</span></p></div>
         {links.map(([to, label, Icon]) => (
-          <NavLink key={to} to={to} end className={({ isActive }) => `flex items-center gap-3 rounded-xl p-3 ${isActive ? 'bg-white/15' : ''}`}>
+          <Fragment key={to}>
+          {groups[to] && <p className="px-3 pt-3 text-xs text-white/50">{groups[to]}</p>}
+          <NavLink to={to} end className={({ isActive }) => `flex items-center gap-3 rounded-xl p-3 ${isActive ? 'bg-white/15' : ''}`}>
             <Icon size={20} />{label}
             {badge[to] > 0 && <span className="ml-auto rounded-full bg-brand px-2 text-xs">{badge[to]}</span>}
           </NavLink>
+          </Fragment>
         ))}
         <button onClick={signOut} className="cursor-pointer rounded-xl border border-white/30 p-3 mt-auto">Sign out</button>
       </nav>

@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { getPref, setPref } from '../../lib/prefs'
 import { supabase } from '../../lib/supabaseClient'
-import { useAuth } from '../auth/AuthContext'
-import { Card, line, solid } from './parts'
+import { Card, solid } from './parts'
 
 function Toggle({ name, label }) {
   const [on, setOn] = useState(() => getPref(name))
@@ -14,7 +13,6 @@ function Toggle({ name, label }) {
 }
 
 export default function AdminSettings() {
-  const { signOut } = useAuth()
   const [message, setMessage] = useState('')
 
   async function savePassword(e) {
@@ -41,9 +39,6 @@ export default function AdminSettings() {
           <button className={solid}>Update password</button>
           <p role="status">{message}</p>
         </form>
-      </Card>
-      <Card title="Session">
-        <button onClick={signOut} className={line}>Sign out</button>
       </Card>
     </div>
   )
