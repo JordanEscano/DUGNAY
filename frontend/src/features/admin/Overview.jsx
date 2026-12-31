@@ -1,9 +1,11 @@
 import { ArrowRight, CalendarDays, CheckCircle2, Droplet, Flag, ShieldCheck, TrendingUp, User } from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { Card, day, statuses, useAdmin } from './parts'
 
 export default function Overview() {
-  const { accounts, requests, reports, drives, waiting, pending } = useAdmin()
+  const { accounts, requests, reports, drives, waiting, pending, log = [] } = useAdmin()
+  const [all, setAll] = useState(false)
   const count = (...s) => requests.filter((r) => s.includes(r.status)).length
   const todo = [['Requests to review', waiting.length, '/admin/review', Droplet], ['Facilities to approve', pending.length, '/admin/facilities', ShieldCheck], ['Safety reports', reports.length, '/admin/reports', Flag]]
   const closed = count('fulfilled', 'cancelled', 'expired')
@@ -60,6 +62,15 @@ export default function Overview() {
           </Card>
         </div>
       </div>
+      <Card title="Activity log" side={log.length > 5 && <button type="button" onClick={() => setAll(!all)} className="cursor-pointer text-sm font-bold text-brand">{all ? 'Show less' : 'Show all'}</button>}>
+        {!log.length && <p className="text-muted">No admin actions yet.</p>}
+        {log.slice(0, all ? 200 : 5).map((x) => (
+          <p key={x.id} className="border-b border-brand/10 pb-3 last:border-0 last:pb-0">
+            <b>{x.admin}</b> · {x.action}: {x.target_name}
+            <span className="block text-sm text-muted">{new Date(x.created_at).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' })}{x.reason && ` · Reason: ${x.reason}`}</span>
+          </p>
+        ))}
+      </Card>
     </>
   )
 }

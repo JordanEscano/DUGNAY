@@ -11,8 +11,12 @@ export default function FacilitiesPage() {
   const rows = all.filter((a) => a.status === tab && `${a.facilities?.name} ${a.full_name}`.toLowerCase().includes(search))
     .map((a) => ({ id: a.id, badge: (a.facilities?.name ?? '?')[0].toUpperCase(), title: a.facilities?.name, sub: a.full_name, tag: a.facilities?.name?.includes('@') ? 'Check name' : null }))
   const set = (status, question) => {
-    if (question && !window.confirm(question)) return
-    post(`/admin/accounts/${open.id}`, { status })
+    let reason
+    if (status === 'suspended') {
+      reason = window.prompt(`${question} Type the reason.`)?.trim()
+      if (!reason) return
+    } else if (question && !window.confirm(question)) return
+    post(`/admin/accounts/${open.id}`, { status, reason })
     setId(null)
   }
   const who = open && (open.facilities?.name ?? open.full_name)

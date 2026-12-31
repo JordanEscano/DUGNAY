@@ -2,6 +2,7 @@ import { Router } from 'express'
 import { z } from 'zod'
 import { supabase } from '../config/supabase.js'
 import { requireAuth } from '../middleware/requireAuth.js'
+import { logAction } from '../lib/log.js'
 
 const router = Router()
 router.use(requireAuth)
@@ -37,10 +38,13 @@ const driveSchema = z.object({
 // Only an admin, or the approved facility that posted the drive, may change it
 async function manage(req, res) {
   const { role, status, id } = req.profile
-  const drive = check(await supabase.from('drives').select('posted_by').eq('id', req.params.id).maybeSingle())
+  const drive = check(await supabase.from('drives').select('posted_by, title').eq('id', req.params.id).maybeSingle())
   if (!drive) res.status(404).json({ error: 'Drive not found' })
   else if (role !== 'admin' && !(drive.posted_by === id && status === 'active')) res.status(403).json({ error: 'You cannot change this drive' })
-  else return true
+  else {
+    req.drive = drive
+    return true
+  }
   return false
 }
 
@@ -70,6 +74,7 @@ router.post('/:id/interest', async (req, res) => {
 router.post('/:id', async (req, res) => {
   if (!(await manage(req, res))) return
   check(await supabase.from('drives').update(driveSchema.parse(req.body)).eq('id', req.params.id))
+  if (req.profile.role === 'admin') await logAction(req.profile, 'Edited drive', req.params.id, req.drive.title)
   res.json({ ok: true })
 })
 
@@ -77,6 +82,7 @@ router.post('/:id/delete', async (req, res) => {
   if (!(await manage(req, res))) return
   check(await supabase.from('drive_registrations').delete().eq('drive_id', req.params.id))
   check(await supabase.from('drives').delete().eq('id', req.params.id))
+  if (req.profile.role === 'admin') await logAction(req.profile, 'Deleted drive', req.params.id, req.drive.title)
   res.json({ ok: true })
 })
 

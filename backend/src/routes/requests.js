@@ -4,6 +4,7 @@ import { supabase } from '../config/supabase.js'
 import { requireAuth } from '../middleware/requireAuth.js'
 
 import { openChat, blockedBetween } from './chat.js'
+import { logAction } from '../lib/log.js'
 
 const router = Router()
 router.use(requireAuth)
@@ -122,7 +123,7 @@ router.post('/', async (req, res) => {
 })
 
 router.post('/:id/status', async (req, res) => {
-  const { status } = z.object({ status: z.enum(['verified', 'fulfilled', 'cancelled']) }).parse(req.body)
+  const { status, reason } = z.object({ status: z.enum(['verified', 'fulfilled', 'cancelled']), reason: z.string().trim().max(300).optional() }).parse(req.body)
   const row = await byId(req.params.id)
   const reviewer = await mayReview(req.profile, row.facility_name)
   const manager = reviewer || row.requester_id === req.profile.id
@@ -130,7 +131,10 @@ router.post('/:id/status', async (req, res) => {
     : manager && (status === 'fulfilled' ? open : active).includes(row.status)
   if (!ok) return deny(res, status === 'verified' ? 'Only an admin or the request\'s own hospital or blood center can verify it' : undefined)
   const review = status === 'verified' ? { reviewed_by: req.profile.id, reviewed_at: new Date().toISOString() } : {}
+  const byAdmin = req.profile.role === 'admin'
+  if (byAdmin && status === 'cancelled' && row.requester_id !== req.profile.id && !reason) return res.status(400).json({ error: 'Type a reason for rejecting this request' })
   await setRow(req.params.id, { status, ...review })
+  if (byAdmin) await logAction(req.profile, { verified: 'Verified request', fulfilled: 'Marked request fulfilled', cancelled: 'Rejected request' }[status], req.params.id, `${row.blood_group} · ${row.facility_name}`, reason)
   res.json({ ok: true })
 })
 

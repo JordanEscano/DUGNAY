@@ -15,8 +15,9 @@ export default function ReportsPage() {
   }
   const act = () => {
     const isRequest = open.target_type === 'request'
-    if (!window.confirm(`${isRequest ? 'Cancel' : 'Suspend'} ${about(open)}?`)) return
-    post(isRequest ? `/requests/${open.target_id}/status` : `/admin/accounts/${open.target_id}`, { status: isRequest ? 'cancelled' : 'suspended' })
+    const reason = window.prompt(`Why are you ${isRequest ? 'cancelling' : 'suspending'} ${about(open)}?`, open.reason)?.trim()
+    if (!reason) return
+    post(isRequest ? `/requests/${open.target_id}/status` : `/admin/accounts/${open.target_id}`, { status: isRequest ? 'cancelled' : 'suspended', reason })
   }
   return (
     <>
