@@ -22,7 +22,11 @@ export default function ReviewPage() {
       <Tabs tabs={tabs} tab={tab} onChange={setTab} />
       <List rows={rows} onOpen={setId} empty="No requests here." />
       {open && (
-        <Panel title={open.facility_name} onClose={() => setId(null)} facts={[['Blood group', open.blood_group], ['Bags', open.bags], ['Needed by', day(open.needed_by)], ['Submitted by', open.requester?.role === 'facility' ? 'Facility representative' : 'Requester'], ['Status', statusName(open.status)]]}>
+        <Panel title={open.facility_name} onClose={() => setId(null)} facts={[['Blood group', open.blood_group], ['Bags', open.bags], ['Needed by', day(open.needed_by)], ['Submitted by', `${open.requester?.full_name ?? 'Unknown'} (${open.requester?.role === 'facility' ? 'facility' : 'requester'})`], ['Status', statusName(open.status)],
+          ...(open.place_address ? [['Address', open.place_address]] : []),
+          ...(open.donate_at ? [['Donation time', new Date(open.donate_at).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' })]] : []),
+          ...(open.instructions ? [['Instructions', open.instructions]] : []),
+          ['Responses', open.responders?.length ? open.responders.map((p) => <span key={p.name + p.status} className="block">{p.name} · {p.status.replaceAll('_', ' ')}</span>) : 'None yet']]}>
           {groups.pending.includes(open.status) && <button className={solid} onClick={() => set('verified')}>Verify</button>}
           {groups.active.includes(open.status) && <button className={solid} onClick={() => set('fulfilled', `Mark ${what} as fulfilled?`)}>Mark fulfilled</button>}
           {!groups.history.includes(open.status) && <button className={line} onClick={() => set('cancelled', `Reject ${what}? This cancels it.`)}>Reject</button>}

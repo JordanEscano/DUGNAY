@@ -10,7 +10,7 @@ export default function AccountsPage() {
   const [byName, setByName] = useState(false)
   const [id, setId] = useState(null)
   const open = accounts.find((a) => a.id === id)
-  const found = accounts.filter((a) => (tab === 'all' || a.role === tab) && (!status || a.status === status) && a.full_name.toLowerCase().includes(search))
+  const found = accounts.filter((a) => (tab === 'all' || a.role === tab) && (!status || a.status === status) && `${a.full_name} ${a.email ?? ''}`.toLowerCase().includes(search))
   if (byName) found.sort((a, b) => a.full_name.localeCompare(b.full_name))
   const change = () => {
     const next = open.status === 'active' ? 'suspended' : 'active'
@@ -25,7 +25,7 @@ export default function AccountsPage() {
       </div>
       <List rows={found.map((a) => ({ id: a.id, badge: a.full_name[0], title: a.full_name, sub: a.role, tag: a.status }))} onOpen={setId} empty="No accounts match." />
       {open && (
-        <Panel title={open.full_name} onClose={() => setId(null)} facts={[['Role', open.role], ['Status', open.status], ...(open.facilities ? [['Facility', open.facilities.name]] : [])]}>
+        <Panel title={open.full_name} onClose={() => setId(null)} facts={[['Email', open.email ?? '—'], ['Role', open.role], ['Status', open.status], ['Joined', open.created_at ? new Date(open.created_at).toLocaleDateString('en-PH', { dateStyle: 'medium' }) : '—'], ...(open.facilities ? [['Facility', open.facilities.name]] : [])]}>
           {open.role !== 'admin' && <button className={solid} onClick={change}>{open.status === 'active' ? 'Suspend account' : 'Activate account'}</button>}
         </Panel>
       )}

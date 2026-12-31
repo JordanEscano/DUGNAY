@@ -1,10 +1,13 @@
 import { useState } from 'react'
-import { day, line, List, Panel, solid, useAdmin } from './parts'
+import { day, line, List, Panel, solid, Tabs, useAdmin, useTab } from './parts'
 
 export default function ReportsPage() {
-  const { reports, requests, post, name } = useAdmin()
+  const { reports, resolved = [], requests, post, name } = useAdmin()
+  const tabs = [['new', 'New', reports.length], ['resolved', 'Resolved', resolved.length]]
+  const [tab, setTab] = useTab(tabs)
   const [id, setId] = useState(null)
-  const open = reports.find((r) => r.id === id)
+  const shown = tab === 'new' ? reports : resolved
+  const open = shown.find((r) => r.id === id)
   const about = (r) => {
     if (r.target_type !== 'request') return name(r.target_id)
     const q = requests.find((x) => x.id === r.target_id)
@@ -17,11 +20,12 @@ export default function ReportsPage() {
   }
   return (
     <>
-      <List rows={reports.map((r) => ({ id: r.id, badge: '!', title: about(r), sub: r.reason, tag: day(r.created_at) }))} onOpen={setId} empty="No new reports." />
+      <Tabs tabs={tabs} tab={tab} onChange={setTab} />
+      <List rows={shown.map((r) => ({ id: r.id, badge: '!', title: about(r), sub: r.reason, tag: day(r.created_at) }))} onOpen={setId} empty={tab === 'new' ? 'No new reports.' : 'No resolved reports.'} />
       {open && (
-        <Panel title={about(open)} onClose={() => setId(null)} facts={[['Reported', open.target_type === 'request' ? 'Blood request' : 'Account'], ['Reason', open.reason], ['Date', day(open.created_at)]]}>
-          <button className={solid} onClick={act}>{open.target_type === 'request' ? 'Cancel request' : 'Suspend account'}</button>
-          <button className={line} onClick={() => { post(`/admin/reports/${open.id}`, {}); setId(null) }}>Mark resolved</button>
+        <Panel title={about(open)} onClose={() => setId(null)} facts={[['Reported', open.target_type === 'request' ? 'Blood request' : 'Account'], ['Reported by', open.reporter ?? 'Unknown'], ['Reason', open.reason], ['Date', day(open.created_at)]]}>
+          {tab === 'new' && <button className={solid} onClick={act}>{open.target_type === 'request' ? 'Cancel request' : 'Suspend account'}</button>}
+          {tab === 'new' && <button className={line} onClick={() => { post(`/admin/reports/${open.id}`, {}); setId(null) }}>Mark resolved</button>}
         </Panel>
       )}
     </>
